@@ -1,10 +1,12 @@
-
-name: Build Clear Glass Probe
+name: Build Clear Glass Probe Stage 2
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
+    paths:
+      - 'ClearGlassProbe-Stage2-Source.zip'
+      - '.github/workflows/build-stage2.yml'
 
 permissions:
   contents: read
@@ -12,7 +14,6 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
 
@@ -33,22 +34,19 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
-      - name: Extract source
+      - name: Extract Stage 2 source
         run: |
-          mkdir source
-          unzip ClearGlassProbe-Stage1-Source.zip -d source
-
-      - name: Locate Gradle project
-        run: find source -name settings.gradle -o -name settings.gradle.kts
+          mkdir stage2-source
+          unzip ClearGlassProbe-Stage2-Source.zip -d stage2-source
+          test -f stage2-source/settings.gradle
+          test -f stage2-source/app/src/main/java/dev/clear/glassprobe/ModuleEntry.java
 
       - name: Build APK
-        run: |
-          PROJECT_DIR=$(dirname "$(find source -name settings.gradle | head -1)")
-          cd "$PROJECT_DIR"
-          gradle --no-daemon assembleDebug
+        run: gradle --no-daemon -p stage2-source assembleDebug
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
-          name: ClearGlassProbe-debug
-          path: source/**/app/build/outputs/apk/debug/app-debug.apk
+          name: ClearGlassProbe-Stage2-debug
+          path: stage2-source/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
